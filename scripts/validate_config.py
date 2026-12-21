@@ -98,20 +98,15 @@ def main() -> int:
             errors.append("Wareneingang header attributes Komponenten/Menge are missing")
         if "Компоненты" not in tabulars:
             errors.append("Wareneingang tabular section Компоненты is missing")
-        section = document.find(
+        row_attributes = names(
+            document,
             "md:ChildObjects/md:TabularSection/md:ChildObjects"
             "/md:Attribute/md:Properties/md:Name",
-            NS,
-        ) if document is not None else None
-        if text(section) != "Komponente":
-            # fall back to a direct scan of the tabular section attributes
-            row_attributes = names(
-                document,
-                "md:ChildObjects/md:TabularSection/md:ChildObjects"
-                "/md:Attribute/md:Properties/md:Name",
+        )
+        if not {"Komponente", "Menge"} <= row_attributes:
+            errors.append(
+                "Wareneingang tabular rows must define Komponente and Menge"
             )
-            if not {"Komponente", "Menge"} <= row_attributes:
-                errors.append("Wareneingang tabular rows must define Komponente and Menge")
 
     rights = CONFIG / "Roles" / "Korrektur" / "Ext" / "Rights.xml"
     if rights.is_file():
