@@ -1,13 +1,17 @@
 # ElectroParts Manager — Change B (Phase 2A)
 
 **Version:** `v1.1.0-change-b`
-**Basis:** ElectroParts Manager v1.0 (1C:Enterprise 8.3, Lernkonfiguration)
+**Basis:** [ElectroParts Manager v1.0](https://github.com/antojjbhhv-crypto/electroparts-manager-1c) (1C:Enterprise 8.3, Lernkonfiguration)
+
+> **Voraussetzung:** Change B setzt die Basisversion v1.0 voraus und wird als
+> eigener XML-Dump ausgeliefert. Zum Laden zuerst eine Kopie der Dateibasis
+> v1.0 anlegen und anschließend die Konfiguration aus `config-xml/` laden.
 
 ## 1. Überblick
 
 Change B ergänzt die Lernkonfiguration um eine kontrollierte Korrektur von Lagerbewegungen. Die Korrektur läuft nicht als freie Registerbuchung, sondern über die Datenverarbeitung `Korrektur`: Eingaben prüfen, Operation im Journal `KorrekturJournal` reservieren, danach ein reguläres Dokument buchen (`Wareneingang` bei Zugang, `Verbrauch` bei Abgang). Journal-Eintrag, Dokument und Registerbewegung entstehen in einer Transaktion.
 
-Die Basisversion v1.0 bleibt unverändert. Change B wird als XML-Dump der Konfiguration ausgeliefert, nicht als `.cf`-Build.
+Die Basisversion v1.0 bleibt inhaltlich die Grundlage; Change B wird als XML-Dump der Konfiguration ausgeliefert, nicht als `.cf`-Build. Die im Dump enthaltenen Änderungen gegenüber v1.0 sind die Datenverarbeitung `Korrektur`, das Informationsregister `KorrekturJournal`, die Rolle `Korrektur` und die Erweiterung des Dokuments `Wareneingang` um eine tabellarische Teil.
 
 ## 2. Funktionsweise
 
@@ -18,6 +22,16 @@ Die exportierte Funktion `ВыполнитьКорректировку(Operation
 3. **Buchung und Abschluss.** Die Korrektur darf den Mindestbestand nicht verschlechtern. Bei positivem `Изменение` entsteht ein `Wareneingang`, bei negativem ein `Verbrauch`; das Dokument wird sofort gebucht. Danach erhält der Journal-Eintrag den Status `Проведено` und die Dokumentreferenz, anschließend wird die Transaktion bestätigt. Ein Fehler auf einem dieser Schritte rollt Journal-Eintrag, Dokument und Bewegung vollständig zurück.
 
 Das Feld `Пользователь` füllt `ИмяТекущегоПользователя()`: zuerst `ИмяПользователя()`, ersatzweise das COM-Konto (`WScript.Network`), sonst `НеОпределён`. Zur Datenverarbeitung gehört eine Form (`DataProcessors/Korrektur/Forms/Форма`).
+
+### 2.1. Wareneingang: Kopfattribute und tabellarische Teil
+
+In der Basisversion v1.0 hat `Wareneingang` nur zwei Kopfattribute `Komponenten` und `Menge` für genau eine Position. Change B behält diese Attribute bei und ergänzt im selben Dokument die tabellarische Teil `Компоненты` mit den Zeilenattributen `Komponente` und `Menge`. Beide Strukturen werden im Modul `Documents/Wareneingang/Ext/ObjectModule.bsl` bewusst unterschieden:
+
+- Sind Zeilen in der tabellarischen Teil `Компоненты` gefüllt, schreibt das Dokument je Zeile eine Zugangsbewegung. Die Datenverarbeitung `Korrektur` erzeugt Zugänge über diesen Tabellenteil.
+- Sind keine Zeilen vorhanden, gilt die bisherige v1.0-Logik mit den Kopfattributen `Komponenten` und `Menge` (eine Position). Das erhält die Kompatibilität mit der Basisversion.
+- Sind **beide** Quellen gefüllt, verweigert das Dokument die Buchung mit der Meldung `Wareneingang: заполнены и табличная часть Компоненты, и реквизиты шапки Komponenten/Menge - источник движений неоднозначен.` So entstehen keine doppelten oder unklaren Bewegungen.
+
+Die Kopfattribute sind also kein Altlast-Duplikat, sondern der Kompatibilitätspfad für v1.0; die tabellarische Teil ist der neue, von `Korrektur` verwendete Pfad. Ein Dokument darf nie beide Quellen gleichzeitig befüllen.
 
 ## 3. Rolle `Korrektur`
 
@@ -53,7 +67,7 @@ Die Rolle gewährt Lesen, Anlegen, Ändern und **Buchen** (`Posting`) für `Ware
 | Zwei-Sitzungs-Konkurrenz (T-J, D10b, T14) | WAIVED |
 | Integrationsprüfung des Release-Builds | PASS |
 
-Die vollständige Matrix mit Begründungen steht in `RELEASE_NOTES.md`.
+Die vollständige Matrix mit Begründungen steht in `RELEASE_NOTES.md`. Wichtig für die Einordnung: Change B ist ein Lernprojekt und **keine Produktionsfreigabe**. Die strukturelle Rechteprüfung belegt nicht das Verhalten mit realen Benutzern, und die Konkurrenzeigenschaften bei zwei gleichzeitigen Sitzungen sind nicht geprüft, sondern ausdrücklich zur Kenntnis genommen und offengelassen (WAIVED).
 
 ## 7. Bekannte Einschränkungen
 
@@ -78,4 +92,8 @@ Dieses Repository ist eine anonymisierte Veröffentlichung des internen Release-
 
 ## 10. Lizenz
 
-Es wurde keine Lizenz hinzugefügt.
+MIT — siehe [LICENSE](LICENSE). Die 1C-Konfiguration wird als XML-Dump ohne Plattform-Binärdateien veröffentlicht.
+
+## 11. Automatische Strukturprüfung
+
+Der Workflow `.github/workflows/validate-config.yml` führt `scripts/validate_config.py` aus. Geprüft werden wohlgeformte XML-Dateien, die SHA-256-Einträge in `MANIFEST_SHA256.txt`, Pflichtobjekte (u. a. `Korrektur`, `KorrekturJournal`, Rolle `Korrektur`) und die dokumentierte Doppelstruktur des Dokuments `Wareneingang`. Dies ist eine statische Strukturprüfung und **kein** Lauf in 1C:Enterprise; die Laufzeitprüfungen und ihre Grenzen sind in Abschnitt 6 und in `RELEASE_NOTES.md` dokumentiert.

@@ -35,4 +35,11 @@ Ersetzt wurden der lokale Benutzername und das Domänenpräfix durch `TEST_USER`
 
 - `MANIFEST_SHA256.txt` enthält 88 Einträge: `config-xml/` (29), `docs/` (57), `README.md`, `RELEASE_NOTES.md`.
 - Nicht aufgenommen: `MANIFEST_SHA256.txt` (Selbstreferenz), `PROVENANCE.md` (nennt die Prüfsumme des Manifests) und `.gitignore` (Repository-Konfiguration).
-- SHA-256 des Manifests: `ab8db11d410f49387b09900523e60c2f45890cbe9bcdbdf00ed5752818779044`.
+- SHA-256 des Manifests: `4be22bc1c5a66222056e397f18d892a94cc890fd29812276470f614a732b217c` (Stand 2026-12-21; ursprünglich `ab8db11d410f49387b09900523e60c2f45890cbe9bcdbdf00ed5752818779044`).
+
+## 6. Repository-Änderungen 2026-12-21
+
+- `README.md`: Lizenzabschnitt auf MIT umgestellt, Verweis auf die Basisversion v1.0 ergänzt, Abschnitt 2.1 zur Doppelstruktur des Dokuments `Wareneingang` (Kopfattribute aus v1.0 und tabellarische Teil `Компоненты` in Change B) und Abschnitt 11 zur statischen Strukturprüfung hinzugefügt. Neuer SHA-256: `24114fd84861db8e5a4f36537f507d3b2d1cf0d937bb9852d7adac3c354601b6`.
+- `MANIFEST_SHA256.txt`: nur der Eintrag für `README.md` aktualisiert; weiterhin 88 Einträge. Die Hashes werden über die LF-normalisierten Textdateien gebildet (Git-Checkouts unter Windows können CRLF enthalten; das Prüfskript normalisiert entsprechend).
+- `LICENSE` (MIT), `scripts/validate_config.py` und `.github/workflows/validate-config.yml` sind Repository-Dateien und nicht Teil des Paketmanifests.
+- `config-xml/` und `docs/` sind unverändert; die Änderungen an `README.md` betreffen ausschließlich Dokumentation.
